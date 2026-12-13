@@ -35,21 +35,81 @@
   <main id="main">
     <!-- 1. 첫 화면 — 한 문장 + 버튼 -->
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="echo" aria-hidden="false">
-        <h1 class="echo-main" id="hero-title">에디아</h1>
-        <span class="echo-layer l1" aria-hidden="true">에디아</span>
-        <span class="echo-layer l2" aria-hidden="true">에디아</span>
-        <span class="echo-layer l3" aria-hidden="true">에디아</span>
-        <span class="echo-layer l4" aria-hidden="true">에디아</span>
-      </div>
-      <div class="wrap hero-foot">
-        <p class="hero-line">사무실 의자, 필요한 날짜를 알려 주시면 견적을 보내 드려요.</p>
-        <div class="hero-actions">
-          <a class="btn-solid" href="#quote">견적 요청</a>
-          <a class="btn-text" href="tel:0317682370">031-768-2370</a>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="echo">
+            <h1 class="echo-main" id="hero-title">에디아</h1>
+            <span class="echo-layer l1" aria-hidden="true">에디아</span>
+            <span class="echo-layer l2" aria-hidden="true">에디아</span>
+            <span class="echo-layer l3" aria-hidden="true">에디아</span>
+            <span class="echo-layer l4" aria-hidden="true">에디아</span>
+          </div>
+          <p class="hero-line">사무실 의자, 필요한 날짜를 알려 주시면 견적을 보내 드려요.</p>
+          <div class="hero-actions">
+            <a class="btn-solid" href="#quote">견적 요청</a>
+            <a class="btn-text" href="tel:0317682370">031-768-2370</a>
+          </div>
+        </div>
+
+        <!-- 세로 갤러리: 고른 사진이 크게 펼쳐지고 나머지는 띠로 접힌다 -->
+        <div class="vgallery" id="vgallery" tabindex="0" role="region" aria-roledescription="갤러리" aria-label="에디아 사무용의자 사진. 위아래 화살표 키로 넘겨 볼 수 있어요.">
+          <ol class="vg-list">
+            <li class="vg-item is-active" data-caption="그린 메시">
+              <button class="vg-hit" type="button" aria-label="1번째 사진 크게 보기: 그린 메시">
+                <img src="/assets/chairs/chair-green.png" width="235" height="307" alt="초록색 메시 등받이와 좌판, 머리받침이 달린 사무용의자" decoding="async">
+              </button>
+              <div class="vg-cap"><span class="vg-num">1</span><span class="vg-title">그린 메시</span></div>
+            </li>
+            <li class="vg-item" data-caption="스카이 블루">
+              <button class="vg-hit" type="button" aria-label="2번째 사진 보기: 스카이 블루">
+                <img src="/assets/chairs/chair-skyblue.png" width="243" height="311" alt="하늘색 등받이와 좌판, 흰색 프레임의 사무용의자" decoding="async">
+              </button>
+              <div class="vg-cap"><span class="vg-num">2</span><span class="vg-title">스카이 블루</span></div>
+            </li>
+            <li class="vg-item" data-caption="그레이 · 네이비">
+              <button class="vg-hit" type="button" aria-label="3번째 사진 보기: 그레이 · 네이비">
+                <img src="/assets/chairs/chair-grey-navy.png" width="148" height="200" alt="회색 메시 등받이와 남색 좌판, 머리받침이 달린 사무용의자" decoding="async">
+              </button>
+              <div class="vg-cap"><span class="vg-num">3</span><span class="vg-title">그레이 · 네이비</span></div>
+            </li>
+          </ol>
+          <div class="vg-bar">
+            <span class="vg-count" aria-live="polite"><b id="vg-now">1</b> / <span id="vg-total">3</span></span>
+            <span class="vg-progress" aria-hidden="true"><span id="vg-progress-fill"></span></span>
+            <button class="vg-ctl" id="vg-play" type="button" aria-label="자동 넘김 멈추기" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><path class="i-play" d="M8 5l11 7-11 7z" fill="currentColor"/></svg>
+            </button>
+            <button class="vg-ctl" id="vg-prev" type="button" aria-label="이전 사진">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </button>
+            <button class="vg-ctl" id="vg-next" type="button" aria-label="다음 사진">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </button>
+          </div>
         </div>
       </div>
     </section>
+
+    <!-- 전체 화면 보기 -->
+    <dialog class="viewer" id="viewer" aria-label="사진 크게 보기">
+      <div class="viewer-stage">
+        <img id="viewer-img" src="" alt="">
+      </div>
+      <div class="viewer-bar">
+        <p class="viewer-cap"><b id="viewer-now">1</b> / <span id="viewer-total">3</span> <span id="viewer-title"></span></p>
+        <div class="viewer-btns">
+          <button class="vg-ctl light" id="viewer-prev" type="button" aria-label="이전 사진">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+          </button>
+          <button class="vg-ctl light" id="viewer-next" type="button" aria-label="다음 사진">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+          </button>
+          <button class="vg-ctl light" id="viewer-close" type="button" aria-label="닫기">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+          </button>
+        </div>
+      </div>
+    </dialog>
 
     <!-- 2. 구매 안내 — 구매 담당자가 궁금한 것 -->
     <section class="guide" id="guide" aria-labelledby="guide-title">
