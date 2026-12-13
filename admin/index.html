@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>에디아 견적함</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <style>
+    [hidden] { display: none !important; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: #f2f2f2; color: #111; font: 500 16px/1.6 "Pretendard Variable", Pretendard, sans-serif; word-break: keep-all; }
+    :focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+    .wrap { width: min(100% - 32px, 760px); margin: 0 auto; }
+    header { border-bottom: 1px solid rgba(30,30,30,.1); background: #f2f2f2; position: sticky; top: 0; z-index: 2; }
+    header .wrap { height: 64px; display: flex; align-items: center; justify-content: space-between; }
+    .brand { font-weight: 800; font-size: 20px; letter-spacing: -0.04em; }
+    .ghost { background: none; border: 1px solid #1e1e1e; border-radius: 999px; height: 40px; padding: 0 16px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; color: #111; }
+    .login { padding: 15vh 0; }
+    .login h1 { font-size: 32px; letter-spacing: -0.04em; margin: 0 0 8px; }
+    .login p { margin: 0 0 24px; color: #6b6b6b; }
+    .login form { display: grid; gap: 12px; max-width: 360px; }
+    input[type=password] { height: 56px; padding: 0 16px; font: inherit; font-size: 17px; border: 1px solid #cfcfcf; border-radius: 4px; background: #fff; }
+    .solid { height: 56px; border: 0; border-radius: 999px; background: #111; color: #f2f2f2; font: inherit; font-weight: 700; cursor: pointer; }
+    .err { color: #b3261e; font-weight: 700; min-height: 1.6em; margin: 0; }
+    .summary { padding: 32px 0 16px; display: flex; align-items: baseline; gap: 12px; }
+    .count { font-size: 64px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
+    .summary span { color: #6b6b6b; }
+    .list { display: grid; gap: 12px; padding-bottom: 64px; }
+    .card { background: #fff; border: 1px solid rgba(30,30,30,.1); border-radius: 6px; padding: 20px; }
+    .card.is-new { border-color: #111; }
+    .meta { font-size: 14px; color: #6b6b6b; }
+    .name { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; margin: 4px 0; }
+    .contact { background: none; border: 0; padding: 0; font: inherit; font-size: 17px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; color: #111; text-align: left; }
+    .when { margin-top: 6px; }
+    .states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+    .states button { height: 48px; border: 1px solid #cfcfcf; border-radius: 999px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; color: #111; }
+    .states button[aria-pressed="true"] { background: #111; border-color: #111; color: #f2f2f2; }
+    .empty { padding: 48px 0; color: #6b6b6b; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #f2f2f2; padding: 12px 20px; border-radius: 999px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <span class="brand">에디아 견적함</span>
+      <button class="ghost" id="logout" type="button" hidden>잠그기</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="login" id="login">
+      <h1>관리자 페이지</h1>
+      <p>비밀번호를 넣으면 들어온 견적 요청을 볼 수 있어요.</p>
+      <form id="login-form">
+        <label for="pw" class="meta">관리자 비밀번호</label>
+        <input id="pw" type="password" autocomplete="current-password" required>
+        <button class="solid" type="submit">열기</button>
+        <p class="err" id="login-err" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="inbox" hidden>
+      <div class="summary"><span class="count" id="new-count">0</span><span>건의 새 견적 요청</span></div>
+      <div class="list" id="list"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script>
+  (function () {
+    var KEY = 'edia-admin-pw';
+    var STATUSES = ['새 문의', '연락함', '완료'];
+    var $ = function (id) { return document.getElementById(id); };
+    var toastTimer;
+
+    function toast(msg) {
+      var t = $('toast'); t.textContent = msg; t.hidden = false;
+      clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 1800);
+    }
+    function pw() { return sessionStorage.getItem(KEY) || ''; }
+    function api(method, body) {
+      return fetch('/api/admin', {
+        method: method,
+        headers: { 'x-admin-password': pw(), 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined
+      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; }); });
+    }
+    function fmt(iso) {
+      var d = new Date(iso);
+      return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '. ' +
+        String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    function lock(msg) {
+      sessionStorage.removeItem(KEY);
+      $('inbox').hidden = true; $('logout').hidden = true; $('login').hidden = false;
+      $('login-err').textContent = msg || '';
+      $('pw').value = ''; $('pw').focus();
+    }
+    function render(rows) {
+      $('new-count').textContent = rows.filter(function (r) { return r.status === '새 문의'; }).length;
+      var list = $('list'); list.textContent = '';
+      if (!rows.length) {
+        var e = document.createElement('p'); e.className = 'empty'; e.textContent = '아직 들어온 견적 요청이 없어요.';
+        list.appendChild(e); return;
+      }
+      rows.forEach(function (r) {
+        var card = document.createElement('article');
+        card.className = 'card' + (r.status === '새 문의' ? ' is-new' : '');
+        var meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = fmt(r.created_at) + ' 접수';
+        var name = document.createElement('div'); name.className = 'name'; name.textContent = r.name;
+        var c = document.createElement('button'); c.type = 'button'; c.className = 'contact'; c.textContent = r.contact;
+        c.addEventListener('click', function () {
+          (navigator.clipboard ? navigator.clipboard.writeText(r.contact) : Promise.reject())
+            .then(function () { toast('연락처를 복사했어요'); })
+            .catch(function () { var s = window.getSelection(), rg = document.createRange(); rg.selectNodeContents(c); s.removeAllRanges(); s.addRange(rg); });
+        });
+        var when = document.createElement('div'); when.className = 'when';
+        when.textContent = '받고 싶은 날짜: ' + (r.wanted_date || '적지 않음');
+        var states = document.createElement('div'); states.className = 'states';
+        STATUSES.forEach(function (s) {
+          var b = document.createElement('button'); b.type = 'button'; b.textContent = s;
+          b.setAttribute('aria-pressed', String(r.status === s));
+          b.addEventListener('click', function () {
+            if (r.status === s) return;
+            api('PATCH', { id: r.id, status: s }).then(function (res) {
+              if (res.status === 401) return lock('비밀번호가 맞지 않아요.');
+              if (res.status !== 200) return toast(res.body.error || '바꾸지 못했어요.');
+              toast('‘' + s + '’으로 바꿨어요'); load();
+            });
+          });
+          states.appendChild(b);
+        });
+        [meta, name, c, when, states].forEach(function (el) { card.appendChild(el); });
+        list.appendChild(card);
+      });
+    }
+    function load() {
+      return api('GET').then(function (res) {
+        if (res.status === 401) return lock('비밀번호가 맞지 않아요.');
+        if (res.status !== 200) return lock(res.body.error || '불러오지 못했어요.');
+        $('login').hidden = true; $('inbox').hidden = false; $('logout').hidden = false;
+        render(res.body.rows || []);
+      }).catch(function () { lock('불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); });
+    }
+
+    $('login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = $('pw').value;
+      if (!v) return;
+      sessionStorage.setItem(KEY, v);
+      load();
+    });
+    $('logout').addEventListener('click', function () { lock(''); });
+
+    if (pw()) load(); else $('pw').focus();
+  })();
+  </script>
+</body>
+</html>
