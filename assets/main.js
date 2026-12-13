@@ -27,51 +27,64 @@
     frames.forEach(function (el) { el.classList.add('is-in'); });
   }
 
-  // 세로 갤러리 + 전체 화면 보기
-  (function gallery() {
-    var root = document.getElementById('vgallery');
+  // 독 갤러리: 큰 사진 크로스페이드 + 스프링처럼 커지는 썸네일 독
+  (function dockGallery() {
+    var root = document.getElementById('dock-gallery');
     if (!root) return;
-    var items = Array.prototype.slice.call(root.querySelectorAll('.vg-item'));
-    var total = items.length;
+    var stage = document.getElementById('dg-stage');
+    var layers = stage.querySelectorAll('.dg-layer');
+    var front = layers[0], back = layers[1];
+    var dock = document.getElementById('dg-dock');
+    var thumbs = Array.prototype.slice.call(dock.querySelectorAll('.dg-thumb'));
+    var total = thumbs.length;
     var now = 0;
     var DELAY = 5000;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var userPaused = reduce;          // 움직임 줄이기 설정이면 처음부터 멈춤
+    var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    var userPaused = reduce;              // 움직임 줄이기 설정이면 자동 넘김을 처음부터 끈다
     var hoverPause = false;
-    var timer = null, startedAt = 0, raf = 0;
-    var fill = document.getElementById('vg-progress-fill');
-    var playBtn = document.getElementById('vg-play');
-    var viewer = document.getElementById('viewer');
-    var vImg = document.getElementById('viewer-img');
+    var timer = null, raf = 0, startedAt = 0;
+    var fill = document.getElementById('dg-progress-fill');
+    var playBtn = document.getElementById('dg-play');
 
-    document.getElementById('vg-total').textContent = total;
-    document.getElementById('viewer-total').textContent = total;
+    document.getElementById('dg-total').textContent = total;
 
-    // 원본 크기를 기억해 두고, 그 이상으로 많이 키우지 않게 한다
-    items.forEach(function (li) {
-      var img = li.querySelector('img');
-      var setW = function () { li.style.setProperty('--w', (img.naturalWidth || img.width) + 'px'); };
+    // 썸네일에 이름표를 달고, 원본 크기를 기억해 둔다
+    thumbs.forEach(function (t) {
+      var tip = document.createElement('span');
+      tip.className = 'dg-tip'; tip.setAttribute('aria-hidden', 'true');
+      tip.textContent = t.getAttribute('data-caption');
+      t.appendChild(tip);
+      var img = t.querySelector('img');
+      var setW = function () { t.setAttribute('data-w', img.naturalWidth || img.width); if (t === thumbs[now]) front.style.setProperty('--w', t.getAttribute('data-w') + 'px'); };
       if (img.complete) setW(); else img.addEventListener('load', setW);
     });
 
-    function label(i) {
-      var cap = items[i].getAttribute('data-caption');
-      return (i + 1) + '번째 사진' + (i === now ? ' 크게 보기' : ' 보기') + ': ' + cap;
-    }
+    // ── 큰 사진 바꾸기(크로스페이드)
     function show(i) {
-      now = (i + total) % total;      // 끝에서 처음으로 이어진다
-      items.forEach(function (li, k) {
-        var on = k === now;
-        li.classList.toggle('is-active', on);
-        li.querySelector('.vg-hit').setAttribute('aria-label', label(k));
-        if (on) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current');
+      i = (i + total) % total;            // 끝에서 처음으로 이어진다
+      if (i === now) { restart(); return; }
+      now = i;
+      var t = thumbs[now];
+      back.style.setProperty('--w', (t.getAttribute('data-w') || 240) + 'px');
+      back.alt = t.getAttribute('data-alt');
+      var swap = function () {
+        back.classList.add('is-shown'); back.removeAttribute('aria-hidden');
+        front.classList.remove('is-shown'); front.alt = ''; front.setAttribute('aria-hidden', 'true');
+        var tmp = front; front = back; back = tmp;
+      };
+      if (back.getAttribute('src') === t.getAttribute('data-src') && back.complete) swap();
+      else { back.onload = function () { back.onload = null; swap(); }; back.src = t.getAttribute('data-src'); }
+      thumbs.forEach(function (b, k) {
+        if (k === now) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
       });
-      document.getElementById('vg-now').textContent = now + 1;
+      document.getElementById('dg-now').textContent = now + 1;
+      document.getElementById('dg-title').textContent = t.getAttribute('data-caption');
       restart();
     }
 
-    // 자동 넘김과 진행 막대
-    function paused() { return userPaused || hoverPause || document.hidden || viewer.open; }
+    // ── 자동 넘김과 진행 막대
+    function paused() { return userPaused || hoverPause || document.hidden; }
     function tick() {
       var p = Math.min(1, (Date.now() - startedAt) / DELAY);
       fill.style.transform = 'scaleX(' + p + ')';
@@ -85,97 +98,79 @@
       raf = requestAnimationFrame(tick);
       timer = setTimeout(function () { show(now + 1); }, DELAY);
     }
-    function syncPlayBtn() {
+    function syncPlay() {
       playBtn.setAttribute('aria-pressed', String(userPaused));
       playBtn.setAttribute('aria-label', userPaused ? '자동 넘김 켜기' : '자동 넘김 멈추기');
     }
-    playBtn.addEventListener('click', function () { userPaused = !userPaused; syncPlayBtn(); restart(); });
-    syncPlayBtn();
-
+    playBtn.addEventListener('click', function () { userPaused = !userPaused; syncPlay(); restart(); });
+    syncPlay();
     root.addEventListener('mouseenter', function () { hoverPause = true; restart(); });
     root.addEventListener('mouseleave', function () { hoverPause = false; restart(); });
     root.addEventListener('focusin', function () { hoverPause = true; restart(); });
     root.addEventListener('focusout', function (e) { if (!root.contains(e.relatedTarget)) { hoverPause = false; restart(); } });
     document.addEventListener('visibilitychange', restart);
 
-    document.getElementById('vg-prev').addEventListener('click', function () { show(now - 1); });
-    document.getElementById('vg-next').addEventListener('click', function () { show(now + 1); });
-
-    // 띠를 누르면 펼치고, 펼친 사진을 누르면 전체 화면으로
-    items.forEach(function (li, k) {
-      li.querySelector('.vg-hit').addEventListener('click', function () {
-        if (dragged) return;
-        if (k === now) openViewer(); else show(k);
-      });
-    });
-
-    // 키보드: 위·아래(또는 왼·오른쪽) 화살표, Home·End
+    // ── 고르기: 썸네일 누르기, 왼쪽·오른쪽 화살표, Home·End
+    thumbs.forEach(function (t, k) { t.addEventListener('click', function () { show(k); }); });
     root.addEventListener('keydown', function (e) {
-      var k = e.key;
-      if (k === 'ArrowDown' || k === 'ArrowRight') { e.preventDefault(); show(now + 1); }
-      else if (k === 'ArrowUp' || k === 'ArrowLeft') { e.preventDefault(); show(now - 1); }
-      else if (k === 'Home') { e.preventDefault(); show(0); }
-      else if (k === 'End') { e.preventDefault(); show(total - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); show(now + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); show(now - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); show(0); }
+      else if (e.key === 'End') { e.preventDefault(); show(total - 1); }
     });
 
-    // 끌어서 넘기기. 마우스는 위로 끌면 다음, 아래로 끌면 이전.
-    // 손가락은 위아래가 페이지 스크롤이라 왼쪽으로 밀면 다음, 오른쪽으로 밀면 이전.
-    var startY = null, startX = 0, dragged = false, ptype = 'mouse';
-    root.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('.vg-bar')) return;
-      startY = e.clientY; startX = e.clientX; ptype = e.pointerType; dragged = false;
+    // 큰 사진을 손가락으로 좌우로 밀어 넘기기 (위아래는 페이지 스크롤)
+    var sx = null, sy = 0;
+    stage.addEventListener('pointerdown', function (e) { if (e.target.closest('.dg-ctl')) return; sx = e.clientX; sy = e.clientY; });
+    stage.addEventListener('pointerup', function (e) {
+      if (sx === null) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) show(dx < 0 ? now + 1 : now - 1);
     });
-    root.addEventListener('pointermove', function (e) {
-      if (startY === null) return;
-      if (Math.abs(e.clientY - startY) > 8 || Math.abs(e.clientX - startX) > 8) dragged = true;
-    });
-    function endDrag(e) {
-      if (startY === null) return;
-      var dy = e.clientY - startY, dx = e.clientX - startX;
-      startY = null;
-      if (ptype === 'mouse') {
-        if (Math.abs(dy) > 48) show(dy < 0 ? now + 1 : now - 1);
-      } else if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
-        show(dx < 0 ? now + 1 : now - 1);
+    stage.addEventListener('pointercancel', function () { sx = null; });
+
+    // ── 독 확대: 커서에서 가까운 썸네일일수록 크게, 스프링으로 따라간다
+    if (fine && !reduce) {
+      var cs = getComputedStyle(root);
+      var BASE = parseFloat(cs.getPropertyValue('--thumb')) || 60;
+      var MAX = parseFloat(cs.getPropertyValue('--thumb-max')) || 104;
+      var RANGE = 170;                    // 이 거리(px) 안의 썸네일만 커진다
+      var STIFF = 0.16, DAMP = 0.72;      // 스프링 세기와 감쇠
+      var size = thumbs.map(function () { return BASE; });
+      var vel = thumbs.map(function () { return 0; });
+      var target = thumbs.map(function () { return BASE; });
+      var mouseX = null, springRaf = 0;
+
+      function centers() {
+        return thumbs.map(function (t) { var r = t.getBoundingClientRect(); return r.left + r.width / 2; });
       }
-      setTimeout(function () { dragged = false; }, 0);
+      function aim() {
+        var c = mouseX === null ? null : centers();
+        thumbs.forEach(function (t, k) {
+          if (c === null) { target[k] = BASE; return; }
+          var d = Math.min(1, Math.abs(mouseX - c[k]) / RANGE);
+          target[k] = BASE + (MAX - BASE) * (Math.cos(d * Math.PI) + 1) / 2;
+        });
+      }
+      function step() {
+        aim();
+        var moving = false;
+        thumbs.forEach(function (t, k) {
+          vel[k] = vel[k] * DAMP + (target[k] - size[k]) * STIFF;
+          size[k] += vel[k];
+          if (Math.abs(vel[k]) > 0.05 || Math.abs(target[k] - size[k]) > 0.05) moving = true;
+          else { size[k] = target[k]; vel[k] = 0; }
+          t.style.width = t.style.height = size[k].toFixed(2) + 'px';
+        });
+        springRaf = moving ? requestAnimationFrame(step) : 0;
+      }
+      function kick() { if (!springRaf) springRaf = requestAnimationFrame(step); }
+      dock.addEventListener('pointermove', function (e) { mouseX = e.clientX; kick(); });
+      dock.addEventListener('pointerleave', function () { mouseX = null; kick(); });
     }
-    root.addEventListener('pointerup', endDrag);
-    root.addEventListener('pointercancel', function () { startY = null; dragged = false; });
-    root.addEventListener('dragstart', function (e) { e.preventDefault(); });
 
-    // 전체 화면 보기
-    function fillViewer() {
-      var img = items[now].querySelector('img');
-      vImg.src = img.getAttribute('src');
-      vImg.alt = img.alt;
-      vImg.style.setProperty('--w', (img.naturalWidth || img.width) + 'px');
-      vImg.style.animation = 'none'; void vImg.offsetWidth; vImg.style.animation = '';
-      document.getElementById('viewer-now').textContent = now + 1;
-      document.getElementById('viewer-title').textContent = items[now].getAttribute('data-caption');
-    }
-    function openViewer() {
-      fillViewer();
-      if (typeof viewer.showModal === 'function') viewer.showModal(); else viewer.setAttribute('open', '');
-      document.body.classList.add('viewer-open');
-      restart();
-    }
-    function step(d) { now = (now + d + total) % total; show(now); fillViewer(); }
-    document.getElementById('viewer-prev').addEventListener('click', function () { step(-1); });
-    document.getElementById('viewer-next').addEventListener('click', function () { step(1); });
-    document.getElementById('viewer-close').addEventListener('click', function () { viewer.close(); });
-    viewer.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); step(1); }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
-    });
-    viewer.addEventListener('click', function (e) { if (e.target === viewer || e.target.classList.contains('viewer-stage')) viewer.close(); });
-    viewer.addEventListener('close', function () {
-      document.body.classList.remove('viewer-open');
-      items[now].querySelector('.vg-hit').focus({ preventScroll: true });
-      restart();
-    });
-
-    show(0);
+    front.style.setProperty('--w', '235px');
+    restart();
   })();
 
   var year = document.getElementById('year');
