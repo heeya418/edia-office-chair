@@ -112,7 +112,7 @@ h1, h2, h3, p { margin: 0; }
 .dock-gallery { --thumb: 60px; --thumb-max: 104px; display: flex; flex-direction: column; outline-offset: 8px; }
 .dg-stage {
   position: relative; flex: 1; min-height: 520px;
-  background: #ffffff; border-radius: 6px; overflow: hidden;
+  background: transparent; overflow: hidden;
   touch-action: pan-y;
 }
 .dg-layer {
@@ -150,7 +150,7 @@ h1, h2, h3, p { margin: 0; }
 .dg-dock {
   display: inline-flex; align-items: flex-end; gap: 12px;
   height: calc(var(--thumb) + 24px); padding: 12px 18px;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(242, 242, 242, 0.7);
   border: 1px solid var(--line); border-radius: 22px;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
@@ -158,8 +158,8 @@ h1, h2, h3, p { margin: 0; }
   position: relative; flex: none;
   width: var(--thumb); height: var(--thumb); padding: 0;
   display: grid; place-items: center;
-  background: #ffffff; border: 1px solid var(--line); border-radius: 14px;
-  cursor: pointer; overflow: visible;
+  background: transparent; border: 1px solid var(--line); border-radius: 14px;
+  cursor: pointer; overflow: visible; transition: border-color 200ms;
 }
 .dg-thumb img {
   width: 82%; height: 82%; object-fit: contain; display: block;
@@ -168,6 +168,7 @@ h1, h2, h3, p { margin: 0; }
   pointer-events: none;
 }
 .dg-thumb:hover img, .dg-thumb[aria-current="true"] img { filter: grayscale(0%); opacity: 1; }
+.dg-thumb[aria-current="true"] { border-color: rgba(30, 30, 30, 0.35); }
 /* 지금 보이는 사진: 독 아래에 작은 점 */
 .dg-thumb::after {
   content: ""; position: absolute; left: 50%; bottom: -9px; width: 4px; height: 4px;

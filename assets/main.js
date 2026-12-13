@@ -169,7 +169,7 @@
       dock.addEventListener('pointerleave', function () { mouseX = null; kick(); });
     }
 
-    front.style.setProperty('--w', '235px');
+    front.style.setProperty('--w', '161px');
     restart();
   })();
 
