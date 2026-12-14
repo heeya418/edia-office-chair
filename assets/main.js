@@ -188,7 +188,7 @@
       dock.addEventListener('pointerleave', function () { mouseX = null; kick(); });
     }
 
-    front.style.setProperty('--w', '161px');
+    front.style.setProperty('--w', '446px');
     restart();
   })();
 

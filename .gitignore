@@ -2,3 +2,4 @@
 .vercel
 node_modules
 .claude/settings.local.json
+eco/
