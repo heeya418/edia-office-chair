@@ -1,0 +1,44 @@
+    <section class="page-head">
+      <div class="wrap">
+        <nav class="crumbs" aria-label="현재 위치"><a href="/">처음</a><span aria-hidden="true">/</span><span aria-current="page">견적 요청</span></nav>
+        <h1 class="page-title" id="quote-title">견적 요청</h1>
+      </div>
+    </section>
+
+    <section class="quote-section" aria-labelledby="quote-title">
+      <div class="wrap quote-grid">
+        <div class="quote-intro">
+                    <p>이름과 연락처, 받고 싶은 날짜를 남겨 주세요. 확인 후 연락드릴게요. 찾으시는 모델이나 수량은 연락드릴 때 여쭤볼게요.</p>
+          <div class="phone-block" id="contact">
+            <p class="phone-label">전화로도 견적을 받아요</p>
+            <a class="phone" href="tel:0317682370">031-768-2370</a>
+            <p class="phone-hours">{{hours}}</p>
+          </div>
+        </div>
+
+        <form class="quote-form" id="quote-form" novalidate>
+          <div class="field">
+            <label for="f-name">이름</label>
+            <input id="f-name" name="name" type="text" autocomplete="name" maxlength="50" required>
+          </div>
+          <div class="field">
+            <label for="f-contact">연락처</label>
+            <input id="f-contact" name="contact" type="text" inputmode="tel" autocomplete="tel" maxlength="100" placeholder="전화번호 또는 이메일" required>
+          </div>
+          <div class="field">
+            <label for="f-date">받고 싶은 날짜 <span class="optional">(선택)</span></label>
+            <input id="f-date" name="wanted_date" type="date">
+          </div>
+          <div class="trap" aria-hidden="true">
+            <label for="f-website">웹사이트</label>
+            <input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <label class="consent">
+            <input id="f-consent" name="consent" type="checkbox" required>
+            <span>[필수] 견적 안내를 위해 이름·연락처·받고 싶은 날짜를 수집·이용하는 데 동의합니다. 견적 상담이 끝나면 지체 없이 파기합니다. <a href="/privacy/" target="_blank" rel="noopener">개인정보 처리방침 보기</a></span>
+          </label>
+          <button class="btn-solid btn-block" type="submit">견적 요청 보내기</button>
+          <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>

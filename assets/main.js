@@ -27,6 +27,25 @@
     frames.forEach(function (el) { el.classList.add('is-in'); });
   }
 
+  // 휴대폰 메뉴: 메뉴 버튼으로 열고 닫는다
+  (function mobileMenu() {
+    var header = document.getElementById('site-header');
+    var toggle = document.getElementById('menu-toggle');
+    if (!header || !toggle) return;
+    function set(open) {
+      header.classList.toggle('nav-open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.querySelector('.menu-label').textContent = open ? '닫기' : '메뉴';
+    }
+    toggle.addEventListener('click', function () { set(!header.classList.contains('nav-open')); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && header.classList.contains('nav-open')) { set(false); toggle.focus(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (header.classList.contains('nav-open') && !header.contains(e.target)) set(false);
+    });
+  })();
+
   // 독 갤러리: 큰 사진 크로스페이드 + 스프링처럼 커지는 썸네일 독
   (function dockGallery() {
     var root = document.getElementById('dock-gallery');
