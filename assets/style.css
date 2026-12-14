@@ -53,8 +53,13 @@ h1, h2, h3, p { margin: 0; }
 }
 .header-inner { height: 100%; display: flex; align-items: center; gap: 40px; }
 .wordmark {
+  display: inline-flex; flex-direction: column; gap: 3px; line-height: 1;
   font-family: var(--display); font-weight: 800; font-size: 24px;
   letter-spacing: -0.05em; text-decoration: none;
+}
+.wm-tag {
+  font-family: var(--body); font-weight: 600; font-size: 11px;
+  letter-spacing: 0.02em; color: var(--mute);
 }
 .nav { display: flex; gap: 32px; margin-left: auto; }
 .nav a { font-size: 14px; text-decoration: none; transition: color 120ms; }
@@ -603,4 +608,10 @@ h1, h2, h3, p { margin: 0; }
   .info-table th { width: 38%; }
   .cta-band { padding: 72px 0; }
   .page-quote .quote-section { padding-top: 48px; }
+}
+
+/* 한글 제목: 글자 사이를 좁힌 만큼 낱말 사이는 넓혀 띄어쓰기가 보이게 */
+.hero-line, .section-title, .quote, .guide-grid h3, .cat-name, .page-title,
+.pending-title, .doc-sec h2, .prose h2, .cta-line, .big-address, .steps b {
+  word-spacing: 0.16em;
 }
